@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block title %}Postuler — {{ uni.name }}{% endblock %}
+
+{% block content %}
+<div class="container apply-container">
+  <div class="breadcrumb"><a href="/">Accueil</a> › <a href="{{ url_for('university_detail', uid=uni.id) }}">{{ uni.name }}</a> › Candidature</div>
+
+  <div class="apply-layout">
+    <div class="apply-sidebar">
+      <div class="apply-uni-info">
+        <div class="apply-rank">#{{ uni.ranking }}</div>
+        <h2>{{ uni.name }}</h2>
+        <p>📍 {{ uni.city }}, {{ uni.country }}</p>
+        <div class="apply-tags">
+          {% for t in uni.get_tags()[:5] %}
+          <span class="tag">{{ t }}</span>
+          {% endfor %}
+        </div>
+        <div class="apply-stats">
+          <div><strong>{{ uni.acceptance_rate }}%</strong><span>Taux d'acceptation</span></div>
+          <div><strong>#{{ uni.ranking }}</strong><span>Classement</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="apply-form-wrap">
+      <div class="apply-form-header">
+        <h1>📋 Votre Candidature</h1>
+        <p>Remplissez ce formulaire pour postuler à <strong>{{ uni.name }}</strong></p>
+      </div>
+
+      <form method="post" class="apply-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Prénom *</label>
+            <input type="text" name="first_name" required placeholder="Marie">
+          </div>
+          <div class="form-group">
+            <label>Nom *</label>
+            <input type="text" name="last_name" required placeholder="Dupont">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Email *</label>
+            <input type="email" name="email" required placeholder="marie@example.com">
+          </div>
+          <div class="form-group">
+            <label>Téléphone</label>
+            <input type="tel" name="phone" placeholder="+33 6 00 00 00 00">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Programme souhaité *</label>
+          <select name="program" required>
+            <option value="">— Choisir un programme —</option>
+            {% for prog in uni.get_programs() %}
+            <option value="{{ prog }}">{{ prog }}</option>
+            {% endfor %}
+            <option value="Autre">Autre</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>GPA / Moyenne (sur 4.0 ou sur 20)</label>
+          <input type="number" name="gpa" step="0.01" min="0" max="20" placeholder="3.8">
+        </div>
+        <div class="form-group">
+          <label>Lettre de motivation</label>
+          <textarea name="message" rows="5" placeholder="Expliquez pourquoi vous souhaitez rejoindre cette université..."></textarea>
+        </div>
+        <div class="form-actions">
+          <a href="{{ url_for('university_detail', uid=uni.id) }}" class="btn-ghost">← Retour</a>
+          <button type="submit" class="btn-primary btn-lg">🚀 Envoyer ma candidature</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

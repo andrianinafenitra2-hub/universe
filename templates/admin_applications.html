@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Candidatures — Admin UniVerse{% endblock %}
+{% block content %}
+<div class="container admin-container">
+  <div class="admin-header">
+    <h1>📋 Toutes les candidatures</h1>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn-ghost">← Dashboard</a>
+  </div>
+  <div class="admin-table-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>#</th><th>Candidat</th><th>Email</th><th>Université</th><th>Programme</th><th>GPA</th><th>Statut</th><th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in applications %}
+        <tr>
+          <td>{{ a.id }}</td>
+          <td>{{ a.first_name }} {{ a.last_name }}</td>
+          <td><a href="mailto:{{ a.email }}">{{ a.email }}</a></td>
+          <td>{{ a.university.name }}</td>
+          <td>{{ a.program }}</td>
+          <td>{{ a.gpa }}</td>
+          <td>
+            <select class="status-select status-{{ a.status }}" data-id="{{ a.id }}" onchange="updateStatus(this)">
+              {% for s in ['pending','reviewed','accepted','rejected'] %}
+              <option value="{{ s }}" {% if a.status==s %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </td>
+          <td>{{ a.created_at.strftime('%d/%m/%Y') }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" style="text-align:center;padding:2rem;opacity:.5">Aucune candidature reçue.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<script>
+async function updateStatus(sel) {
+  sel.className = `status-select status-${sel.value}`;
+  const id = sel.dataset.id;
+  await fetch(`/admin/application/${id}/status`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({status: sel.value})
+  });
+}
+</script>
+{% endblock %}

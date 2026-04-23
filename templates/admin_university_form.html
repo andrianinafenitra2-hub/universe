@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% block title %}{% if uni %}Éditer{% else %}Nouvelle Université{% endif %} — Admin{% endblock %}
+
+{% block content %}
+<div class="container admin-container">
+  <div class="admin-header">
+    <h1>{% if uni %}✏ Modifier {{ uni.name }}{% else %}+ Nouvelle Université{% endif %}</h1>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn-ghost">← Retour</a>
+  </div>
+
+  <form method="post" class="admin-form">
+    <div class="form-section">
+      <h3>Informations générales</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nom de l'université *</label>
+          <input type="text" name="name" required value="{{ uni.name if uni else '' }}" placeholder="Ex: MIT, Harvard...">
+        </div>
+        <div class="form-group">
+          <label>Classement mondial *</label>
+          <input type="number" name="ranking" required value="{{ uni.ranking if uni else '' }}" placeholder="1">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Pays *</label>
+          <input type="text" name="country" required value="{{ uni.country if uni else '' }}" placeholder="États-Unis">
+        </div>
+        <div class="form-group">
+          <label>Ville *</label>
+          <input type="text" name="city" required value="{{ uni.city if uni else '' }}" placeholder="Cambridge">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Année de fondation</label>
+          <input type="number" name="founded" value="{{ uni.founded if uni else 1900 }}" min="1000" max="2024">
+        </div>
+        <div class="form-group">
+          <label>Taux d'acceptation (%)</label>
+          <input type="number" name="acceptance_rate" step="0.1" value="{{ uni.acceptance_rate if uni else 50 }}" min="0" max="100">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3>Description</h3>
+      <div class="form-group">
+        <label>Description *</label>
+        <textarea name="description" rows="5" required placeholder="Description détaillée de l'université...">{{ uni.description if uni else '' }}</textarea>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3>Tags & Programmes</h3>
+      <div class="form-group">
+        <label>Tags (séparés par des virgules)</label>
+        <div class="tags-input-wrap">
+          <input type="text" name="tags" id="tags-input" value="{{ uni.get_tags()|join(', ') if uni else '' }}" placeholder="STEM, research, engineering...">
+          <button type="button" onclick="generateTags()" class="btn-secondary btn-sm" id="ai-tags-btn">🤖 Générer avec IA</button>
+        </div>
+        <small>Ex: STEM, research, ivy-league, engineering</small>
+      </div>
+      <div class="form-group">
+        <label>Programmes (un par ligne)</label>
+        <textarea name="programs" rows="5" placeholder="Computer Science&#10;Engineering&#10;Business">{{ uni.get_programs()|join('\n') if uni else '' }}</textarea>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3>Finances & Liens</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Frais min (USD/an)</label>
+          <input type="number" name="tuition_min" value="{{ uni.tuition_min if uni else 0 }}">
+        </div>
+        <div class="form-group">
+          <label>Frais max (USD/an)</label>
+          <input type="number" name="tuition_max" value="{{ uni.tuition_max if uni else 50000 }}">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>URL Image (logo/photo)</label>
+          <input type="url" name="image_url" value="{{ uni.image_url if uni else '' }}" placeholder="https://...">
+        </div>
+        <div class="form-group">
+          <label>Site web officiel</label>
+          <input type="url" name="website" value="{{ uni.website if uni else '' }}" placeholder="https://www.mit.edu">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a href="{{ url_for('admin_dashboard') }}" class="btn-ghost">Annuler</a>
+      <button type="submit" class="btn-primary btn-lg">
+        {% if uni %}💾 Enregistrer les modifications{% else %}✅ Créer l'université{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+async function generateTags() {
+  const btn = document.getElementById('ai-tags-btn');
+  const desc = document.querySelector('textarea[name="description"]').value;
+  if (!desc.trim()) { alert('Écrivez d\'abord une description.'); return; }
+  btn.textContent = '⏳ Génération...';
+  btn.disabled = true;
+  try {
+    const res = await fetch('/ai/tags', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text: desc})
+    });
+    const data = await res.json();
+    if (data.tags && data.tags.length) {
+      document.getElementById('tags-input').value = data.tags.join(', ');
+    }
+  } catch(e) { alert('Erreur IA'); }
+  btn.textContent = '🤖 Générer avec IA';
+  btn.disabled = false;
+}
+</script>
+{% endblock %}

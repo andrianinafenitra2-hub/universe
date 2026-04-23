@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% block title %}UniVerse — Explorer les Grandes Universités{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-content">
+    <div class="hero-badge">✦ Intelligence Artificielle & Éducation</div>
+    <h1 class="hero-title">Trouvez votre <em>Grande Université</em></h1>
+    <p class="hero-sub">Explorez les meilleures universités du monde, réagissez, postulez — et laissez notre IA vous guider vers votre avenir académique.</p>
+    <div class="hero-actions">
+      <button onclick="openSuggestModal()" class="btn-primary btn-lg">
+        ✨ Suggestion IA Personnalisée
+      </button>
+      <a href="#universities" class="btn-ghost btn-lg">Explorer →</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><strong>{{ universities|length }}</strong><span>Universités</span></div>
+      <div class="stat-sep">·</div>
+      <div class="stat"><strong>{{ all_tags|length }}</strong><span>Domaines</span></div>
+      <div class="stat-sep">·</div>
+      <div class="stat"><strong>IA</strong><span>Conseiller</span></div>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="globe-wrap">
+      <div class="globe"></div>
+      <div class="orbit orbit-1"><div class="orb-dot"></div></div>
+      <div class="orbit orbit-2"><div class="orb-dot"></div></div>
+      <div class="orbit orbit-3"><div class="orb-dot"></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="universities" class="section-universities">
+  <div class="container">
+    <!-- Search & Filters -->
+    <div class="filters-bar">
+      <form method="get" action="/" class="search-form">
+        <div class="search-wrap">
+          <span class="search-icon">⌕</span>
+          <input type="text" name="q" value="{{ query }}" placeholder="Rechercher une université, un domaine..." class="search-input">
+        </div>
+        <select name="country" class="filter-select">
+          <option value="">Tous les pays</option>
+          {% for c in countries %}
+          <option value="{{ c }}" {% if country == c %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+        <select name="sort" class="filter-select">
+          <option value="ranking" {% if sort=='ranking' %}selected{% endif %}>Par classement</option>
+          <option value="name" {% if sort=='name' %}selected{% endif %}>Par nom</option>
+          <option value="reactions" {% if sort=='reactions' %}selected{% endif %}>Par réactions</option>
+        </select>
+        <button type="submit" class="btn-primary">Filtrer</button>
+        {% if query or country or tag %}<a href="/" class="btn-ghost">✕ Reset</a>{% endif %}
+      </form>
+    </div>
+
+    <!-- Tags cloud -->
+    <div class="tags-cloud">
+      <span class="tags-label">Tags :</span>
+      {% for t in all_tags[:16] %}
+      <a href="/?tag={{ t }}" class="tag {% if tag == t %}tag-active{% endif %}">{{ t }}</a>
+      {% endfor %}
+    </div>
+
+    {% if tag or query or country %}
+    <div class="results-info">
+      Résultats : <strong>{{ universities|length }}</strong> université(s)
+      {% if tag %} · tag <em>{{ tag }}</em>{% endif %}
+      {% if query %} · "<em>{{ query }}</em>"{% endif %}
+      {% if country %} · <em>{{ country }}</em>{% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Grid -->
+    <div class="uni-grid">
+      {% for uni in universities %}
+      <article class="uni-card" data-id="{{ uni.id }}">
+        <div class="card-img-wrap">
+          {% if uni.image_url %}
+          <img src="{{ uni.image_url }}" alt="{{ uni.name }}" class="card-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+          {% endif %}
+          <div class="card-img-fallback" {% if uni.image_url %}style="display:none"{% endif %}>
+            <span>🎓</span>
+          </div>
+          <div class="card-rank">#{{ uni.ranking }}</div>
+        </div>
+        <div class="card-body">
+          <div class="card-meta">
+            <span class="card-country">{{ uni.country }}</span>
+            <span class="card-city">{{ uni.city }}</span>
+          </div>
+          <h3 class="card-title">{{ uni.name }}</h3>
+          <p class="card-desc">{{ uni.description[:120] }}…</p>
+          <div class="card-tags">
+            {% for t in uni.get_tags()[:4] %}
+            <a href="/?tag={{ t }}" class="tag tag-sm">{{ t }}</a>
+            {% endfor %}
+          </div>
+          <div class="card-footer">
+            <div class="card-reactions">
+              {% set emojis = ['🎓','⭐','🔥','💡','🏆'] %}
+              {% for e in emojis %}
+              {% set cnt = uni.reaction_count(e) %}
+              {% if cnt > 0 %}
+              <span class="mini-reaction">{{ e }} {{ cnt }}</span>
+              {% endif %}
+              {% endfor %}
+            </div>
+            <a href="{{ url_for('university_detail', uid=uni.id) }}" class="card-cta">Voir →</a>
+          </div>
+        </div>
+      </article>
+      {% else %}
+      <div class="empty-state">
+        <span class="empty-icon">🔍</span>
+        <p>Aucune université trouvée. <a href="/">Réinitialiser la recherche</a></p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

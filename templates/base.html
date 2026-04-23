@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}UniVerse — Les Grandes Universités{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="{{ url_for('index') }}" class="nav-brand">
+    <span class="brand-icon">🎓</span>
+    <span class="brand-text">UniVerse</span>
+  </a>
+  <div class="nav-links">
+    <a href="{{ url_for('index') }}" class="nav-link">Explorer</a>
+    <a href="#" onclick="openAIAssistant()" class="nav-link ai-link">
+      <span class="ai-dot"></span> IA Conseiller
+    </a>
+    {% if session.get('admin') %}
+    <a href="{{ url_for('admin_dashboard') }}" class="nav-link admin-link">⚙ Admin</a>
+    <a href="{{ url_for('admin_logout') }}" class="nav-link">Déconnexion</a>
+    {% else %}
+    <a href="{{ url_for('admin_login') }}" class="nav-link muted">Admin</a>
+    {% endif %}
+  </div>
+</nav>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-container">
+  {% for cat, msg in messages %}
+  <div class="flash flash-{{ cat }}">{{ msg }} <button onclick="this.parentElement.remove()">×</button></div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<main>
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <span class="brand-icon">🎓</span><span class="brand-text">UniVerse</span>
+      <p>La plateforme intelligente pour découvrir les grandes universités mondiales.</p>
+    </div>
+    <div class="footer-links">
+      <a href="{{ url_for('index') }}">Explorer</a>
+      <a href="#" onclick="openAIAssistant()">IA Conseiller</a>
+    </div>
+  </div>
+</footer>
+
+<!-- AI CHATBOT PANEL -->
+<div id="ai-panel" class="ai-panel">
+  <div class="ai-panel-header">
+    <div class="ai-title">
+      <span class="ai-avatar">🤖</span>
+      <div>
+        <strong>UniBot</strong>
+        <small>Conseiller IA</small>
+      </div>
+    </div>
+    <button onclick="closeAIAssistant()" class="ai-close">×</button>
+  </div>
+  <div class="ai-messages" id="ai-messages">
+    <div class="ai-msg bot">
+      <span class="msg-avatar">🤖</span>
+      <div class="msg-bubble">Bonjour ! Je suis UniBot, votre conseiller en orientation universitaire. Posez-moi vos questions ou demandez-moi de vous suggérer des universités selon votre profil ! 🎓</div>
+    </div>
+  </div>
+  <div class="ai-input-area">
+    <input type="text" id="ai-input" placeholder="Ex: Quelles universités pour l'IA en Europe?" onkeydown="if(event.key==='Enter') sendChat()">
+    <button onclick="sendChat()" class="ai-send-btn">➤</button>
+  </div>
+  <div class="ai-quick-btns">
+    <button onclick="quickChat('Suggère-moi les meilleures universités pour l\'informatique')">💻 Informatique</button>
+    <button onclick="quickChat('Quelles universités sont abordables en Europe?')">💶 Budget Europe</button>
+    <button onclick="quickChat('Quelles sont les meilleures universités francophones?')">🇫🇷 Francophones</button>
+  </div>
+</div>
+<div id="ai-overlay" class="ai-overlay" onclick="closeAIAssistant()"></div>
+
+<!-- AI SUGGEST MODAL -->
+<div id="suggest-modal" class="modal" style="display:none">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>✨ Suggestion IA Personnalisée</h2>
+      <button onclick="closeSuggestModal()" class="modal-close">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Domaine d'intérêt / Filière souhaitée</label>
+        <input type="text" id="s-interests" placeholder="Ex: Intelligence Artificielle, Médecine, Droit...">
+      </div>
+      <div class="form-group">
+        <label>Budget annuel (USD)</label>
+        <select id="s-budget">
+          <option value="moins de 5000$">Moins de 5 000 $</option>
+          <option value="5000-20000$">5 000 – 20 000 $</option>
+          <option value="20000-50000$" selected>20 000 – 50 000 $</option>
+          <option value="plus de 50000$">Plus de 50 000 $</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Niveau d'études</label>
+        <select id="s-level">
+          <option value="Licence (Bachelor)">Licence / Bachelor</option>
+          <option value="Master">Master</option>
+          <option value="Doctorat (PhD)">Doctorat (PhD)</option>
+          <option value="MBA">MBA</option>
+        </select>
+      </div>
+      <button onclick="getSuggestions()" class="btn-primary btn-full" id="suggest-btn">
+        🔮 Obtenir mes suggestions IA
+      </button>
+    </div>
+    <div id="suggest-results" style="display:none" class="suggest-results"></div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+{% block title %}{{ uni.name }} — UniVerse{% endblock %}
+
+{% block content %}
+<div class="detail-hero">
+  <div class="detail-hero-bg" {% if uni.image_url %}style="background-image: url('{{ uni.image_url }}')"{% endif %}></div>
+  <div class="container">
+    <div class="breadcrumb"><a href="/">Accueil</a> › {{ uni.name }}</div>
+    <div class="detail-header">
+      <div class="detail-rank-badge">#{{ uni.ranking }} Mondial</div>
+      <h1 class="detail-title">{{ uni.name }}</h1>
+      <div class="detail-meta">
+        <span>📍 {{ uni.city }}, {{ uni.country }}</span>
+        <span>📅 Fondée en {{ uni.founded }}</span>
+        {% if uni.website %}
+        <a href="{{ uni.website }}" target="_blank" class="detail-website">🌐 Site officiel ↗</a>
+        {% endif %}
+      </div>
+      <div class="detail-tags">
+        {% for t in uni.get_tags() %}
+        <a href="/?tag={{ t }}" class="tag">{{ t }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container detail-body">
+  <div class="detail-grid">
+    <!-- LEFT COLUMN -->
+    <div class="detail-main">
+      <section class="detail-section">
+        <h2>À propos</h2>
+        <p class="detail-desc">{{ uni.description }}</p>
+      </section>
+
+      <section class="detail-section">
+        <h2>Programmes disponibles</h2>
+        <div class="programs-grid">
+          {% for prog in uni.get_programs() %}
+          <div class="program-chip">📚 {{ prog }}</div>
+          {% else %}
+          <p class="muted">Programmes non renseignés.</p>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- REACTIONS -->
+      <section class="detail-section reactions-section">
+        <h2>Réactions de la communauté</h2>
+        <div class="reactions-bar" id="reactions-bar">
+          {% for e in emojis %}
+          <button class="reaction-btn {% if user_reaction and user_reaction.emoji == e %}active{% endif %}"
+                  onclick="sendReaction('{{ e }}')" data-emoji="{{ e }}">
+            <span class="r-emoji">{{ e }}</span>
+            <span class="r-count" id="rc-{{ loop.index0 }}">{{ reaction_counts[e] }}</span>
+          </button>
+          {% endfor %}
+        </div>
+        <p class="reactions-hint">Cliquez sur un emoji pour réagir ! Votre avis compte 💬</p>
+      </section>
+
+      <!-- SIMILAR -->
+      {% if similar %}
+      <section class="detail-section">
+        <h2>Universités similaires</h2>
+        <div class="similar-grid">
+          {% for s in similar %}
+          <a href="{{ url_for('university_detail', uid=s.id) }}" class="similar-card">
+            <div class="similar-rank">#{{ s.ranking }}</div>
+            <div class="similar-name">{{ s.name }}</div>
+            <div class="similar-country">{{ s.country }}</div>
+          </a>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <aside class="detail-aside">
+      <div class="aside-card">
+        <h3>📊 Informations clés</h3>
+        <div class="info-row">
+          <span class="info-label">Classement mondial</span>
+          <span class="info-val">#{{ uni.ranking }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Taux d'acceptation</span>
+          <span class="info-val">{{ uni.acceptance_rate }}%</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Frais de scolarité</span>
+          <span class="info-val">${{ "{:,}".format(uni.tuition_min) }} – ${{ "{:,}".format(uni.tuition_max) }}/an</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Candidatures reçues</span>
+          <span class="info-val">{{ uni.applications|length }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Total réactions</span>
+          <span class="info-val" id="total-reactions">{{ uni.total_reactions() }}</span>
+        </div>
+      </div>
+
+      <div class="aside-card apply-card">
+        <h3>🚀 Postuler maintenant</h3>
+        <p>Envoyez votre candidature directement et démarrez votre aventure académique.</p>
+        <a href="{{ url_for('apply', uid=uni.id) }}" class="btn-primary btn-full">
+          Postuler à {{ uni.name.split()[0] }}
+        </a>
+      </div>
+
+      <div class="aside-card ai-card">
+        <h3>🤖 Demander à l'IA</h3>
+        <p>Obtenez des conseils personnalisés sur cette université.</p>
+        <button onclick="askAIAbout('{{ uni.name }}')" class="btn-secondary btn-full">
+          Parler à UniBot
+        </button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const UNI_ID = {{ uni.id }};
+const EMOJIS = {{ emojis | tojson }};
+
+async function sendReaction(emoji) {
+  const res = await fetch(`/react/${UNI_ID}`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({emoji})
+  });
+  const data = await res.json();
+  // Refresh counts
+  const res2 = await fetch(`/reactions/${UNI_ID}`);
+  const counts = await res2.json();
+  EMOJIS.forEach((e, i) => {
+    document.getElementById(`rc-${i}`).textContent = counts[e] || 0;
+    const btn = document.querySelector(`[data-emoji="${e}"]`);
+    if (btn) btn.classList.toggle('active', e === emoji && data.action === 'added');
+  });
+  let total = Object.values(counts).reduce((a,b) => a+b, 0);
+  document.getElementById('total-reactions').textContent = total;
+}
+
+function askAIAbout(name) {
+  openAIAssistant();
+  setTimeout(() => {
+    const input = document.getElementById('ai-input');
+    input.value = `Parle-moi de ${name} et dis-moi si c'est un bon choix.`;
+    input.focus();
+  }, 400);
+}
+</script>
+{% endblock %}
